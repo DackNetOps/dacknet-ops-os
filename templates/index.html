@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DackNet-Ops OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00ff88;
+    --green-dim: #00cc66;
+    --green-dark: #003319;
+    --cyan: #00eeff;
+    --red: #ff2244;
+    --orange: #ff8800;
+    --bg: #020d06;
+    --bg2: #040f08;
+    --panel: #060e09;
+    --border: #00ff8833;
+    --border-bright: #00ff88aa;
+    --text: #b0ffcc;
+    --text-dim: #4a8860;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-display: 'Orbitron', monospace;
+    --font-ui: 'Rajdhani', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
+
+  /* ===== MATRIX RAIN CANVAS ===== */
+  #matrixCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; opacity: 0.18; pointer-events: none; }
+
+  /* ===== LOGIN SCREEN ===== */
+  #loginScreen {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #010a04 0%, #000000 100%);
+  }
+  .login-scanlines {
+    position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,136,0.03) 2px, rgba(0,255,136,0.03) 4px);
+  }
+  .login-logo {
+    font-family: var(--font-display);
+    font-size: 52px; font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 30px #00ff88, 0 0 60px #00ff8866, 0 0 100px #00ff8833;
+    letter-spacing: 8px;
+    animation: logoFlicker 4s infinite;
+    margin-bottom: 6px;
+  }
+  .login-tagline {
+    font-family: var(--font-mono);
+    font-size: 12px; color: var(--text-dim);
+    letter-spacing: 4px; margin-bottom: 8px;
+  }
+  .login-founder {
+    font-family: var(--font-mono);
+    font-size: 11px; color: #00ff8855;
+    letter-spacing: 2px; margin-bottom: 50px;
+  }
+  .login-box {
+    border: 1px solid var(--border-bright);
+    background: rgba(0,20,10,0.85);
+    padding: 40px 50px;
+    width: 420px;
+    position: relative;
+    box-shadow: 0 0 40px #00ff8822, inset 0 0 40px #00ff8808;
+  }
+  .login-box::before {
+    content: '';
+    position: absolute; top: -1px; left: 20px; right: 20px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    box-shadow: 0 0 10px var(--green);
+  }
+  .login-box::after {
+    content: '';
+    position: absolute; bottom: -1px; left: 20px; right: 20px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    box-shadow: 0 0 10px var(--green);
+  }
+  .corner { position: absolute; width: 12px; height: 12px; border-color: var(--green); border-style: solid; }
+  .corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+  .login-label {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-dim); letter-spacing: 3px;
+    margin-bottom: 8px; display: block;
+  }
+  .login-user {
+    font-family: var(--font-mono); font-size: 14px;
+    color: var(--green); letter-spacing: 2px;
+    padding: 10px 14px; border: 1px solid var(--border);
+    background: rgba(0,255,136,0.05);
+    width: 100%; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .login-input {
+    font-family: var(--font-mono); font-size: 14px;
+    color: var(--green); background: rgba(0,255,136,0.05);
+    border: 1px solid var(--border); outline: none;
+    padding: 10px 14px; width: 100%; margin-bottom: 8px;
+    letter-spacing: 2px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .login-input:focus { border-color: var(--green); box-shadow: 0 0 15px #00ff8833; }
+  .login-error {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--red); letter-spacing: 1px;
+    min-height: 18px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .login-btn {
+    font-family: var(--font-display); font-size: 13px; font-weight: 700;
+    letter-spacing: 3px; color: var(--bg);
+    background: var(--green); border: none; cursor: pointer;
+    padding: 12px; width: 100%;
+    transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .login-btn:hover { background: #00ffaa; box-shadow: 0 0 20px #00ff88; }
+  .login-btn:active { transform: scale(0.98); }
+  .login-status {
+    font-family: var(--font-mono); font-size: 10px;
+    color: var(--text-dim); text-align: center;
+    margin-top: 24px; letter-spacing: 2px;
+  }
+  .blink { animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes logoFlicker {
+    0%,100%{opacity:1;text-shadow:0 0 30px #00ff88,0 0 60px #00ff8866;}
+    92%{opacity:1;} 93%{opacity:0.7;} 94%{opacity:1;} 97%{opacity:0.85;} 98%{opacity:1;}
+  }
+
+  /* ===== OS SHELL ===== */
+  #osShell { position: fixed; inset: 0; z-index: 100; display: none; flex-direction: column; }
+
+  /* Wallpaper */
+  #wallpaper {
+    position: absolute; inset: 0; z-index: 0;
+    background: #020d06;
+    overflow: hidden;
+  }
+  #wallpaper canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wp-overlay {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% 50%, transparent 30%, rgba(0,5,2,0.7) 100%);
+  }
+  .wp-logo {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-display); font-weight: 900;
+    font-size: clamp(48px,8vw,110px);
+    color: rgba(0,255,136,0.07);
+    letter-spacing: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 0 80px rgba(0,255,136,0.15);
+    user-select: none;
+  }
+  .wp-sub {
+    position: absolute; top: calc(50% + clamp(32px,5vw,70px));
+    left: 50%; transform: translateX(-50%);
+    font-family: var(--font-mono); font-size: 11px;
+    color: rgba(0,255,136,0.06); letter-spacing: 6px;
+    white-space: nowrap; pointer-events: none;
+    user-select: none;
+  }
+  .wp-corner-info {
+    position: absolute; bottom: 70px; right: 20px;
+    font-family: var(--font-mono); font-size: 10px;
+    color: rgba(0,255,136,0.25); text-align: right;
+    line-height: 1.7; pointer-events: none;
+  }
+
+  /* Topbar */
+  #topbar {
+    position: relative; z-index: 200;
+    height: 36px;
+    background: rgba(2,10,5,0.95);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 16px; gap: 20px;
+    backdrop-filter: blur(10px);
+  }
+  .tb-logo {
+    font-family: var(--font-display); font-size: 13px; font-weight: 700;
+    color: var(--green); letter-spacing: 2px;
+    text-shadow: 0 0 10px var(--green);
+    white-space: nowrap;
+  }
+  .tb-divider { width: 1px; height: 18px; background: var(--border); }
+  .tb-menu { display: flex; gap: 4px; }
+  .tb-item {
+    font-family: var(--font-ui); font-size: 13px; font-weight: 600;
+    color: var(--text-dim); padding: 4px 10px; cursor: pointer;
+    border-radius: 3px; letter-spacing: 1px;
+    transition: color 0.2s, background 0.2s;
+  }
+  .tb-item:hover { color: var(--green); background: rgba(0,255,136,0.08); }
+  .tb-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .tb-clock { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); letter-spacing: 1px; }
+  .tb-badge {
+    font-family: var(--font-mono); font-size: 10px;
+    background: var(--green-dark); color: var(--green);
+    border: 1px solid var(--border); padding: 2px 8px; border-radius: 2px;
+    letter-spacing: 1px;
+  }
+
+  /* Taskbar */
+  #taskbar {
+    position: relative; z-index: 200;
+    height: 52px;
+    background: rgba(2,8,4,0.97);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 12px; gap: 6px;
+    margin-top: auto;
+    backdrop-filter: blur(10px);
+  }
+  .task-app {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 80px; height: 40px; cursor: pointer;
+    border: 1px solid transparent; border-radius: 4px;
+    transition: all 0.2s; gap: 2px;
+    position: relative;
+  }
+  .task-app:hover { border-color: var(--border); background: rgba(0,255,136,0.06); }
+  .task-app.active { border-color: var(--green); background: rgba(0,255,136,0.1); }
+  .task-icon { font-size: 16px; }
+  .task-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); letter-spacing: 0.5px; text-align: center; }
+  .task-app.active .task-label { color: var(--green); }
+  .task-sep { width: 1px; height: 30px; background: var(--border); margin: 0 4px; }
+
+  /* Desktop area */
+  #desktop {
+    flex: 1; position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  /* Desktop icons */
+  .desktop-icons {
+    position: absolute; top: 16px; left: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .desk-icon {
+    display: flex; flex-direction: column; align-items: center;
+    width: 72px; cursor: pointer; padding: 8px 4px; border-radius: 4px;
+    border: 1px solid transparent;
+    transition: all 0.2s; gap: 4px;
+  }
+  .desk-icon:hover { border-color: var(--border); background: rgba(0,255,136,0.06); }
+  .desk-icon .di-icon { font-size: 26px; }
+  .desk-icon .di-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); text-align: center; line-height: 1.3; }
+
+  /* ===== WINDOWS ===== */
+  .os-window {
+    position: absolute;
+    background: rgba(2,12,6,0.97);
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 0 40px rgba(0,255,136,0.15), inset 0 0 60px rgba(0,255,136,0.02);
+    display: flex; flex-direction: column;
+    min-width: 400px; min-height: 300px;
+    z-index: 50;
+    overflow: hidden;
+  }
+  .os-window.maximized {
+    top: 0 !important; left: 0 !important;
+    width: 100% !important; height: 100% !important;
+    border-radius: 0;
+  }
+  .win-titlebar {
+    height: 32px; background: rgba(0,20,10,0.9);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 12px; gap: 8px;
+    cursor: move; user-select: none;
+    flex-shrink: 0;
+  }
+  .win-title {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--green); letter-spacing: 2px;
+    flex: 1;
+  }
+  .win-controls { display: flex; gap: 6px; }
+  .win-btn {
+    width: 14px; height: 14px; border-radius: 50%; cursor: pointer;
+    border: 1px solid rgba(0,0,0,0.3); font-size: 0;
+    transition: opacity 0.2s;
+  }
+  .win-btn:hover { opacity: 0.8; }
+  .win-close { background: #ff4444; }
+  .win-min { background: #ffaa00; }
+  .win-max { background: #00cc44; }
+  .win-body { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* ===== TERMINAL ===== */
+  .terminal-body {
+    flex: 1; overflow-y: auto; padding: 12px 16px;
+    font-family: var(--font-mono); font-size: 13px;
+    color: var(--text); line-height: 1.6;
+    background: rgba(0,5,2,0.5);
+  }
+  .terminal-body::-webkit-scrollbar { width: 4px; }
+  .terminal-body::-webkit-scrollbar-track { background: transparent; }
+  .terminal-body::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+  .t-line { margin-bottom: 2px; word-break: break-all; }
+  .t-prompt { color: var(--green); }
+  .t-cmd { color: #fff; }
+  .t-out { color: var(--text-dim); }
+  .t-err { color: var(--red); }
+  .t-info { color: var(--cyan); }
+  .t-warn { color: var(--orange); }
+  .t-success { color: var(--green); }
+  .terminal-input-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-top: 1px solid var(--border);
+    background: rgba(0,5,2,0.5); flex-shrink: 0;
+  }
+  .terminal-input-row span { font-family: var(--font-mono); font-size: 13px; color: var(--green); white-space: nowrap; }
+  .terminal-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: var(--font-mono); font-size: 13px;
+    color: #fff; caret-color: var(--green);
+  }
+
+  /* ===== TOOL PANELS ===== */
+  .tool-panel { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .tool-panel::-webkit-scrollbar { width: 4px; }
+  .tool-panel::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+  .tool-section-title {
+    font-family: var(--font-mono); font-size: 10px;
+    color: var(--text-dim); letter-spacing: 3px;
+    text-transform: uppercase; border-bottom: 1px solid var(--border);
+    padding-bottom: 6px; margin-bottom: 4px;
+  }
+  .tool-input-row { display: flex; gap: 8px; align-items: center; }
+  .tool-input {
+    flex: 1; background: rgba(0,255,136,0.04);
+    border: 1px solid var(--border); color: var(--text);
+    font-family: var(--font-mono); font-size: 12px;
+    padding: 8px 12px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .tool-input:focus { border-color: var(--green); box-shadow: 0 0 10px #00ff8822; }
+  .tool-input::placeholder { color: var(--text-dim); }
+  .tool-select {
+    background: rgba(0,255,136,0.04); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono); font-size: 12px;
+    padding: 8px 12px; outline: none;
+  }
+  .tool-btn {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+    color: var(--bg); background: var(--green); border: none; cursor: pointer;
+    padding: 8px 16px; letter-spacing: 1px;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .tool-btn:hover { background: #00ffaa; box-shadow: 0 0 12px #00ff8855; }
+  .tool-btn.danger { background: var(--red); color: #fff; }
+  .tool-btn.danger:hover { background: #ff4466; box-shadow: 0 0 12px #ff224455; }
+  .tool-btn.secondary { background: transparent; color: var(--green); border: 1px solid var(--border-bright); }
+  .tool-btn.secondary:hover { background: rgba(0,255,136,0.1); }
+  .tool-output {
+    background: rgba(0,5,2,0.6); border: 1px solid var(--border);
+    padding: 12px; font-family: var(--font-mono); font-size: 12px;
+    color: var(--text); line-height: 1.7; flex: 1;
+    overflow-y: auto; min-height: 120px; max-height: 340px;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .tool-output::-webkit-scrollbar { width: 4px; }
+  .tool-output::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+  .out-green { color: var(--green); }
+  .out-cyan { color: var(--cyan); }
+  .out-red { color: var(--red); }
+  .out-orange { color: var(--orange); }
+  .out-dim { color: var(--text-dim); }
+
+  /* Status bar inside windows */
+  .win-status {
+    height: 22px; background: rgba(0,20,10,0.8);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 12px; flex-shrink: 0;
+  }
+  .ws-item { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); display: flex; align-items: center; gap: 4px; }
+  .ws-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .ws-dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .ws-dot.red { background: var(--red); }
+  .ws-dot.orange { background: var(--orange); }
+
+  /* Cards grid */
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .info-card {
+    background: rgba(0,255,136,0.04); border: 1px solid var(--border);
+    padding: 12px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .info-card:hover { border-color: var(--border-bright); background: rgba(0,255,136,0.08); }
+  .ic-title { font-family: var(--font-mono); font-size: 11px; color: var(--green); margin-bottom: 4px; letter-spacing: 1px; }
+  .ic-val { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: #fff; }
+  .ic-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+  /* Progress bar */
+  .prog-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.5s; box-shadow: 0 0 8px var(--green); }
+  .prog-fill.orange { background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+  .prog-fill.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+  /* Table */
+  .os-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px; }
+  .os-table th { color: var(--text-dim); font-weight: normal; letter-spacing: 2px; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .os-table td { color: var(--text); padding: 5px 8px; border-bottom: 1px solid rgba(0,255,136,0.06); }
+  .os-table tr:hover td { background: rgba(0,255,136,0.05); }
+
+  /* Scanlines overlay */
+  .scanlines {
+    position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+  }
+
+  /* Boot sequence */
+  #bootScreen {
+    position: fixed; inset: 0; z-index: 2000;
+    background: #000; display: flex; flex-direction: column;
+    padding: 32px 40px;
+    font-family: var(--font-mono); font-size: 13px; color: var(--green);
+    line-height: 1.8;
+  }
+  .boot-line { opacity: 0; animation: bootFade 0.1s forwards; }
+  @keyframes bootFade { to { opacity: 1; } }
+
+  /* Notification */
+  #notifContainer { position: fixed; top: 44px; right: 16px; z-index: 5000; display: flex; flex-direction: column; gap: 8px; }
+  .notif {
+    background: rgba(2,12,6,0.97); border: 1px solid var(--border-bright);
+    padding: 10px 16px; min-width: 280px;
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text); animation: notifSlide 0.3s ease;
+    box-shadow: 0 0 20px rgba(0,255,136,0.2);
+  }
+  .notif.danger { border-color: rgba(255,34,68,0.6); }
+  .notif-title { color: var(--green); margin-bottom: 2px; letter-spacing: 1px; }
+  .notif.danger .notif-title { color: var(--red); }
+  @keyframes notifSlide { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* Spinner */
+  .spinner {
+    display: inline-block; width: 12px; height: 12px;
+    border: 2px solid var(--border); border-top-color: var(--green);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+    vertical-align: middle; margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* About panel */
+  .about-panel { padding: 24px; font-family: var(--font-mono); }
+  .about-logo { font-family: var(--font-display); font-size: 36px; font-weight: 900; color: var(--green); text-shadow: 0 0 20px var(--green); letter-spacing: 4px; margin-bottom: 4px; }
+  .about-ver { font-size: 11px; color: var(--text-dim); letter-spacing: 2px; margin-bottom: 20px; }
+  .about-row { display: flex; gap: 12px; font-size: 12px; margin-bottom: 8px; }
+  .about-key { color: var(--text-dim); min-width: 140px; }
+  .about-val { color: var(--text); }
+</style>
+</head>
+<body>
+
+<canvas id="matrixCanvas"></canvas>
+
+<!-- BOOT SCREEN -->
+<div id="bootScreen">
+  <div style="color:var(--green);font-family:var(--font-display);font-size:24px;font-weight:900;letter-spacing:6px;margin-bottom:20px;text-shadow:0 0 20px var(--green)">DACKNET-OPS</div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" style="display:none;">
+  <div class="login-scanlines"></div>
+  <div class="login-logo">DackNet-Ops</div>
+  <div class="login-tagline">NETWORK INTELLIGENCE & CYBER SECURITY PLATFORM</div>
+  <div class="login-founder">Founded by Owen Kadzuwa &nbsp;|&nbsp; Est. 2024</div>
+  <div class="login-box">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+    <span class="login-label">AUTHENTICATED USER</span>
+    <div class="login-user">
+      <span>▶</span>
+      <span>root@dacknet-ops</span>
+    </div>
+    <span class="login-label">ACCESS PASSPHRASE</span>
+    <input type="password" class="login-input" id="loginInput" placeholder="Enter passphrase..." autocomplete="off" />
+    <div class="login-error" id="loginError"></div>
+    <button class="login-btn" onclick="attemptLogin()">▶ AUTHENTICATE</button>
+    <div class="login-status">DACKNET-OPS v2.4.1 &nbsp;|&nbsp; SECURE SHELL ACTIVE <span class="blink">█</span></div>
+  </div>
+</div>
+
+<!-- OS SHELL -->
+<div id="osShell">
+  <!-- WALLPAPER -->
+  <div id="wallpaper">
+    <canvas id="wpCanvas"></canvas>
+    <div class="wp-overlay"></div>
+    <div class="scanlines"></div>
+    <div class="wp-logo">DackNet-Ops</div>
+    <div class="wp-sub">NETWORK INTELLIGENCE &nbsp;·&nbsp; CYBER SECURITY &nbsp;·&nbsp; FOUNDED BY OWEN KADZUWA</div>
+    <div class="wp-corner-info" id="wpCornerInfo">
+      <div id="wpTime"></div>
+      <div>DackNet-Ops v2.4.1</div>
+      <div>root@dacknet-ops</div>
+    </div>
+  </div>
+
+  <!-- TOPBAR -->
+  <div id="topbar" style="position:relative;z-index:200;">
+    <div class="tb-logo">⬡ DackNet-Ops</div>
+    <div class="tb-divider"></div>
+    <div class="tb-menu">
+      <div class="tb-item" onclick="openApp('terminal')">Terminal</div>
+      <div class="tb-item" onclick="openApp('nmap')">NMap</div>
+      <div class="tb-item" onclick="openApp('harvester')">theHarvester</div>
+      <div class="tb-item" onclick="openApp('maltego')">Maltego</div>
+      <div class="tb-item" onclick="openApp('aisuite')">AI Suite</div>
+      <div class="tb-item" onclick="openApp('netmon')">NetMon</div>
+      <div class="tb-item" onclick="openApp('about')">About</div>
+    </div>
+    <div class="tb-right">
+      <div class="tb-badge" id="threatLevel">THREAT: LOW</div>
+      <div class="tb-clock" id="tbClock"></div>
+    </div>
+  </div>
+
+  <!-- DESKTOP -->
+  <div id="desktop">
+    <div class="desktop-icons">
+      <div class="desk-icon" onclick="openApp('terminal')"><div class="di-icon">⌨️</div><div class="di-label">Terminal</div></div>
+      <div class="desk-icon" onclick="openApp('nmap')"><div class="di-icon">🌐</div><div class="di-label">NMap Scanner</div></div>
+      <div class="desk-icon" onclick="openApp('harvester')"><div class="di-icon">🔍</div><div class="di-label">theHarvester</div></div>
+      <div class="desk-icon" onclick="openApp('maltego')"><div class="di-icon">🕸️</div><div class="di-label">Maltego</div></div>
+      <div class="desk-icon" onclick="openApp('aisuite')"><div class="di-icon">🤖</div><div class="di-label">AI Suite</div></div>
+      <div class="desk-icon" onclick="openApp('netmon')"><div class="di-icon">📡</div><div class="di-label">NetMon</div></div>
+      <div class="desk-icon" onclick="openApp('whois')"><div class="di-icon">📋</div><div class="di-label">WHOIS</div></div>
+      <div class="desk-icon" onclick="openApp('about')"><div class="di-icon">ℹ️</div><div class="di-label">About OS</div></div>
+    </div>
+
+    <!-- WINDOWS CONTAINER -->
+    <div id="windowsContainer" style="position:absolute;inset:0;pointer-events:none;"></div>
+  </div>
+
+  <!-- TASKBAR -->
+  <div id="taskbar" style="position:relative;z-index:200;">
+    <div class="task-app" id="task-terminal" onclick="openApp('terminal')">
+      <div class="task-icon">⌨️</div><div class="task-label">Terminal</div>
+    </div>
+    <div class="task-app" id="task-nmap" onclick="openApp('nmap')">
+      <div class="task-icon">🌐</div><div class="task-label">NMap</div>
+    </div>
+    <div class="task-app" id="task-harvester" onclick="openApp('harvester')">
+      <div class="task-icon">🔍</div><div class="task-label">Harvester</div>
+    </div>
+    <div class="task-app" id="task-maltego" onclick="openApp('maltego')">
+      <div class="task-icon">🕸️</div><div class="task-label">Maltego</div>
+    </div>
+    <div class="task-sep"></div>
+    <div class="task-app" id="task-aisuite" onclick="openApp('aisuite')">
+      <div class="task-icon">🤖</div><div class="task-label">AI Suite</div>
+    </div>
+    <div class="task-app" id="task-netmon" onclick="openApp('netmon')">
+      <div class="task-icon">📡</div><div class="task-label">NetMon</div>
+    </div>
+    <div class="task-app" id="task-whois" onclick="openApp('whois')">
+      <div class="task-icon">📋</div><div class="task-label">WHOIS</div>
+    </div>
+    <div class="task-sep"></div>
+    <div class="task-app" id="task-about" onclick="openApp('about')">
+      <div class="task-icon">ℹ️</div><div class="task-label">About</div>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:12px;">
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);" id="netStats">↑ 0 KB/s &nbsp; ↓ 0 KB/s</div>
+      <div class="ws-dot green" style="width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notifContainer"></div>
+
+<script>
+// ============================================================
+// MATRIX RAIN
+// ============================================================
+function initMatrix(canvasId, opacity=0.18) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let cols, drops;
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()_+-=[]{}|;:<>?アイウエオカキクケコ';
+  function resize() {
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    cols = Math.floor(canvas.width / 16);
+    drops = Array(cols).fill(1);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  setInterval(() => {
+    ctx.fillStyle = 'rgba(0,0,0,0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '13px Share Tech Mono';
+    for (let i = 0; i < cols; i++) {
+      const c = chars[Math.floor(Math.random() * chars.length)];
+      const x = i * 16;
+      const y = drops[i] * 16;
+      if (Math.random() > 0.95) ctx.fillStyle = '#ffffff';
+      else ctx.fillStyle = '#00ff88';
+      ctx.fillText(c, x, y);
+      if (y > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }, 50);
+}
+initMatrix('matrixCanvas');
+
+// ============================================================
+// BOOT SEQUENCE
+// ============================================================
+const bootLines = [
+  {t:0,   c:'#00ff88', txt:'DackNet-Ops BIOS v2.4.1 — Copyright 2024 Owen Kadzuwa'},
+  {t:200, c:'#4a8860', txt:'Initializing hardware detection...'},
+  {t:400, c:'#4a8860', txt:'CPU: DackNet-Core x86_64 @ 4.2GHz [16 cores]'},
+  {t:550, c:'#4a8860', txt:'RAM: 65536 MB DDR5 ECC'},
+  {t:700, c:'#4a8860', txt:'NIC: DackNet Gigabit Ethernet x4 [ONLINE]'},
+  {t:850, c:'#00ff88', txt:'[  OK  ] Loading kernel modules...'},
+  {t:1000,c:'#00ff88', txt:'[  OK  ] net_core.ko loaded'},
+  {t:1100,c:'#00ff88', txt:'[  OK  ] nmap_engine.ko loaded'},
+  {t:1200,c:'#00ff88', txt:'[  OK  ] maltego_graph.ko loaded'},
+  {t:1300,c:'#00ff88', txt:'[  OK  ] harvester_crawler.ko loaded'},
+  {t:1400,c:'#00ff88', txt:'[  OK  ] ai_threat_engine.ko loaded'},
+  {t:1550,c:'#00ff88', txt:'[  OK  ] Starting network services...'},
+  {t:1700,c:'#00ff88', txt:'[  OK  ] Firewall active — rules loaded: 4,891'},
+  {t:1850,c:'#00ff88', txt:'[  OK  ] IDS/IPS system armed'},
+  {t:2000,c:'#00ff88', txt:'[  OK  ] VPN tunnel established'},
+  {t:2150,c:'#00eeff', txt:'[  OK  ] AI Fraud Detection Engine v3.1 — ACTIVE'},
+  {t:2300,c:'#00eeff', txt:'[  OK  ] Email Analyzer — READY'},
+  {t:2450,c:'#00ff88', txt:'[  OK  ] All systems nominal'},
+  {t:2600,c:'#ffffff', txt:''},
+  {t:2700,c:'#ffffff', txt:'Welcome to DackNet-Ops — Network Intelligence OS'},
+  {t:2850,c:'#4a8860', txt:'Loading graphical interface...'},
+];
+const bootEl = document.getElementById('bootScreen');
+bootLines.forEach(({t, c, txt}) => {
+  setTimeout(() => {
+    const d = document.createElement('div');
+    d.className = 'boot-line';
+    d.style.color = c;
+    d.textContent = txt;
+    bootEl.appendChild(d);
+    bootEl.scrollTop = bootEl.scrollHeight;
+  }, t);
+});
+setTimeout(() => {
+  bootEl.style.transition = 'opacity 0.5s';
+  bootEl.style.opacity = '0';
+  setTimeout(() => {
+    bootEl.style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('loginInput').focus();
+  }, 500);
+}, 3400);
+
+// ============================================================
+// LOGIN
+// ============================================================
+const PASS = 'dacknet@4631';
+document.getElementById('loginInput').addEventListener('keydown', e => { if (e.key === 'Enter') attemptLogin(); });
+function attemptLogin() {
+  const v = document.getElementById('loginInput').value;
+  const err = document.getElementById('loginError');
+  if (v === PASS) {
+    err.innerHTML = '';
+    document.getElementById('loginScreen').style.transition = 'opacity 0.6s';
+    document.getElementById('loginScreen').style.opacity = '0';
+    setTimeout(() => {
+      document.getElementById('loginScreen').style.display = 'none';
+      const shell = document.getElementById('osShell');
+      shell.style.display = 'flex';
+      shell.style.flexDirection = 'column';
+      initOS();
+    }, 600);
+  } else {
+    err.innerHTML = '⚠ ACCESS DENIED — Invalid passphrase';
+    document.getElementById('loginInput').value = '';
+    document.getElementById('loginInput').style.borderColor = 'var(--red)';
+    setTimeout(() => { document.getElementById('loginInput').style.borderColor = ''; }, 1200);
+    notify('Authentication Failed', 'Invalid passphrase attempt logged', true);
+  }
+}
+
+// ============================================================
+// OS INIT
+// ============================================================
+function initOS() {
+  initMatrix('wpCanvas', 0.3);
+  updateClock();
+  setInterval(updateClock, 1000);
+  setInterval(updateNetStats, 2000);
+  setInterval(updateThreatLevel, 8000);
+  notify('DackNet-Ops', 'System ready. Welcome, Owen.', false);
+  setTimeout(() => openApp('terminal'), 800);
+}
+
+function updateClock() {
+  const now = new Date();
+  const s = now.toLocaleTimeString('en-GB') + ' &nbsp;|&nbsp; ' + now.toLocaleDateString('en-GB');
+  document.getElementById('tbClock').innerHTML = s;
+  document.getElementById('wpTime').textContent = now.toLocaleString('en-GB');
+}
+function updateNetStats() {
+  const up = (Math.random()*500).toFixed(0);
+  const dn = (Math.random()*2000).toFixed(0);
+  document.getElementById('netStats').textContent = `↑ ${up} KB/s   ↓ ${dn} KB/s`;
+}
+const threats = ['LOW','LOW','LOW','MEDIUM','LOW','LOW','HIGH','LOW','MEDIUM','LOW'];
+let ti=0;
+function updateThreatLevel() {
+  const t = threats[ti++ % threats.length];
+  const el = document.getElementById('threatLevel');
+  el.textContent = 'THREAT: ' + t;
+  el.style.color = t==='HIGH'?'var(--red)':t==='MEDIUM'?'var(--orange)':'var(--green)';
+  el.style.borderColor = t==='HIGH'?'rgba(255,34,68,0.4)':t==='MEDIUM'?'rgba(255,136,0,0.4)':'var(--border)';
+  if (t==='HIGH') notify('Threat Alert', 'High threat level detected on network scan', true);
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function notify(title, msg, danger=false) {
+  const c = document.getElementById('notifContainer');
+  const n = document.createElement('div');
+  n.className = 'notif' + (danger?' danger':'');
+  n.innerHTML = `<div class="notif-title">▶ ${title}</div><div>${msg}</div>`;
+  c.appendChild(n);
+  setTimeout(() => { n.style.transition='opacity 0.5s'; n.style.opacity='0'; setTimeout(()=>n.remove(),500); }, 4000);
+}
+
+// ============================================================
+// WINDOW MANAGER
+// ============================================================
+const windows = {};
+let zTop = 60;
+let openApps = {};
+
+function openApp(id) {
+  if (windows[id]) {
+    focusWindow(id); return;
+  }
+  createWindow(id);
+  document.getElementById('task-'+id)?.classList.add('active');
+}
+
+function focusWindow(id) {
+  const w = windows[id];
+  if (!w) return;
+  w.style.zIndex = ++zTop;
+  w.style.display = 'flex';
+  w.style.flexDirection = 'column';
+}
+
+function closeWindow(id) {
+  const w = windows[id];
+  if (!w) return;
+  w.remove();
+  delete windows[id];
+  delete openApps[id];
+  document.getElementById('task-'+id)?.classList.remove('active');
+}
+
+function minimizeWindow(id) {
+  const w = windows[id];
+  if (w) { w.style.display='none'; }
+}
+
+function maximizeWindow(id) {
+  const w = windows[id];
+  if (!w) return;
+  w.classList.toggle('maximized');
+}
+
+function createWindow(id) {
+  const container = document.getElementById('windowsContainer');
+  const w = document.createElement('div');
+  w.className = 'os-window';
+  w.id = 'win-'+id;
+  w.style.cssText = windowDefaults(id);
+  w.style.pointerEvents = 'all';
+  w.style.zIndex = ++zTop;
+  w.innerHTML = buildWindowContent(id);
+  container.appendChild(w);
+  windows[id] = w;
+  makeDraggable(w, id);
+  initWindowApp(id, w);
+}
+
+function windowDefaults(id) {
+  const configs = {
+    terminal:  'width:700px;height:480px;top:40px;left:80px',
+    nmap:      'width:720px;height:500px;top:60px;left:120px',
+    harvester: 'width:680px;height:480px;top:80px;left:160px',
+    maltego:   'width:760px;height:520px;top:50px;left:100px',
+    aisuite:   'width:740px;height:540px;top:70px;left:140px',
+    netmon:    'width:700px;height:480px;top:55px;left:110px',
+    whois:     'width:620px;height:420px;top:90px;left:150px',
+    about:     'width:520px;height:420px;top:100px;left:200px',
+  };
+  return configs[id] || 'width:600px;height:400px;top:80px;left:120px';
+}
+
+const windowTitles = {
+  terminal:'TERMINAL — root@dacknet-ops',
+  nmap:'NMAP — Network Scanner',
+  harvester:'theHarvester — OSINT Reconnaissance',
+  maltego:'Maltego — Link Analysis',
+  aisuite:'AI Security Suite',
+  netmon:'NetMon — Network Monitor',
+  whois:'WHOIS Lookup',
+  about:'About DackNet-Ops'
+};
+
+function buildWindowContent(id) {
+  const title = windowTitles[id]||id.toUpperCase();
+  return `
+    <div class="win-titlebar" id="tb-${id}">
+      <div class="win-controls">
+        <div class="win-btn win-close" onclick="closeWindow('${id}')"></div>
+        <div class="win-btn win-min" onclick="minimizeWindow('${id}')"></div>
+        <div class="win-btn win-max" onclick="maximizeWindow('${id}')"></div>
+      </div>
+      <div class="win-title">⬡ ${title}</div>
+    </div>
+    <div class="win-body" id="body-${id}"></div>
+  `;
+}
+
+// ============================================================
+// DRAG
+// ============================================================
+function makeDraggable(win, id) {
+  const tb = win.querySelector('.win-titlebar');
+  let dx,dy,dragging=false;
+  tb.addEventListener('mousedown', e => {
+    if (win.classList.contains('maximized')) return;
+    dragging = true;
+    dx = e.clientX - win.offsetLeft;
+    dy = e.clientY - win.offsetTop;
+    win.style.zIndex = ++zTop;
+  });
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    win.style.left = (e.clientX - dx) + 'px';
+    win.style.top  = Math.max(36, e.clientY - dy) + 'px';
+  });
+  document.addEventListener('mouseup', () => dragging = false);
+}
+
+// ============================================================
+// APP INIT
+// ============================================================
+function initWindowApp(id, w) {
+  const body = w.querySelector('.win-body');
+  switch(id) {
+    case 'terminal':  buildTerminal(body); break;
+    case 'nmap':      buildNmap(body); break;
+    case 'harvester': buildHarvester(body); break;
+    case 'maltego':   buildMaltego(body); break;
+    case 'aisuite':   buildAISuite(body); break;
+    case 'netmon':    buildNetMon(body); break;
+    case 'whois':     buildWhois(body); break;
+    case 'about':     buildAbout(body); break;
+  }
+}
+
+// ============================================================
+// TERMINAL
+// ============================================================
+function buildTerminal(body) {
+  body.innerHTML = `
+    <div class="terminal-body" id="termOut"></div>
+    <div class="terminal-input-row">
+      <span>root@dacknet-ops:~$</span>
+      <input class="terminal-input" id="termIn" autocomplete="off" spellcheck="false" placeholder="Type a command..."/>
+    </div>
+    <div class="win-status">
+      <div class="ws-item"><div class="ws-dot green"></div> CONNECTED</div>
+      <div class="ws-item">bash 5.2.0</div>
+      <div class="ws-item">DackNet-Ops v2.4.1</div>
+    </div>
+  `;
+  const out = body.querySelector('#termOut');
+  const inp = body.querySelector('#termIn');
+  const banner = [
+    '<span class="t-success">██████╗  █████╗  ██████╗██╗  ██╗███╗   ██╗███████╗████████╗</span>',
+    '<span class="t-success">██╔══██╗██╔══██╗██╔════╝██║ ██╔╝████╗  ██║██╔════╝╚══██╔══╝</span>',
+    '<span class="t-success">██║  ██║███████║██║     █████╔╝ ██╔██╗ ██║█████╗     ██║   </span>',
+    '<span class="t-success">██║  ██║██╔══██║██║     ██╔═██╗ ██║╚██╗██║██╔══╝     ██║   </span>',
+    '<span class="t-success">██████╔╝██║  ██║╚██████╗██║  ██╗██║ ╚████║███████╗   ██║   </span>',
+    '<span class="t-success">╚═════╝ ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝   ╚═╝   </span>',
+    '',
+    '<span class="t-info">DackNet-Ops Network Security OS v2.4.1</span>',
+    '<span class="t-out">Founded by Owen Kadzuwa  |  Kernel: dacknet-5.15.0-hardened</span>',
+    '<span class="t-out">Type <span class="t-success">help</span> for available commands.</span>',
+    '',
+  ];
+  banner.forEach(l => appendTerm(out, l, true));
+
+  const history = [];
+  let histIdx = -1;
+  inp.addEventListener('keydown', e => {
+    if (e.key==='Enter') {
+      const cmd = inp.value.trim();
+      if (!cmd) return;
+      history.unshift(cmd); histIdx=-1;
+      appendTerm(out, `<span class="t-prompt">root@dacknet-ops:~$</span> <span class="t-cmd">${escHtml(cmd)}</span>`, true);
+      processCmd(cmd, out);
+      inp.value = '';
+    } else if (e.key==='ArrowUp') {
+      if (histIdx < history.length-1) inp.value = history[++histIdx];
+    } else if (e.key==='ArrowDown') {
+      histIdx = Math.max(-1, histIdx-1);
+      inp.value = histIdx>=0?history[histIdx]:'';
+    }
+  });
+  inp.focus();
+}
+
+function appendTerm(out, html, isHtml=false) {
+  const d = document.createElement('div');
+  d.className = 't-line';
+  if (isHtml) d.innerHTML = html; else d.textContent = html;
+  out.appendChild(d);
+  out.scrollTop = out.scrollHeight;
+}
+
+const cmds = {
+  help: () => [
+    '<span class="t-success">Available commands:</span>',
+    '<span class="t-info">  help</span>          <span class="t-out">Show this help</span>',
+    '<span class="t-info">  whoami</span>         <span class="t-out">Current user info</span>',
+    '<span class="t-info">  ifconfig</span>       <span class="t-out">Network interfaces</span>',
+    '<span class="t-info">  netstat</span>        <span class="t-out">Active connections</span>',
+    '<span class="t-info">  ping [host]</span>    <span class="t-out">Ping a host</span>',
+    '<span class="t-info">  nmap [host]</span>    <span class="t-out">Quick port scan</span>',
+    '<span class="t-info">  whois [domain]</span> <span class="t-out">WHOIS lookup</span>',
+    '<span class="t-info">  traceroute [h]</span> <span class="t-out">Trace route</span>',
+    '<span class="t-info">  arp -a</span>          <span class="t-out">ARP table</span>',
+    '<span class="t-info">  ps aux</span>          <span class="t-out">Running processes</span>',
+    '<span class="t-info">  uname -a</span>        <span class="t-out">System info</span>',
+    '<span class="t-info">  clear</span>           <span class="t-out">Clear terminal</span>',
+    '<span class="t-info">  about</span>           <span class="t-out">About DackNet-Ops</span>',
+    '',
+  ],
+  whoami: () => [
+    '<span class="t-success">root</span>',
+    '<span class="t-out">uid=0(root) gid=0(root) groups=0(root),1(daemon),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),116(netdev)</span>',
+    '<span class="t-out">Logged in: Owen Kadzuwa | DackNet-Ops Admin</span>',
+  ],
+  ifconfig: () => [
+    '<span class="t-info">eth0:</span>     flags=4163&lt;UP,BROADCAST,RUNNING,MULTICAST&gt;  mtu 1500',
+    '          inet <span class="t-success">192.168.1.42</span>  netmask 255.255.255.0  broadcast 192.168.1.255',
+    '          inet6 fe80::a00:27ff:fe4e:66a1  prefixlen 64  scopeid 0x20&lt;link&gt;',
+    '          ether 08:00:27:4e:66:a1  txqueuelen 1000  (Ethernet)',
+    '',
+    '<span class="t-info">lo:</span>       flags=73&lt;UP,LOOPBACK,RUNNING&gt;  mtu 65536',
+    '          inet <span class="t-success">127.0.0.1</span>  netmask 255.0.0.0',
+    '',
+    '<span class="t-info">tun0:</span>     flags=4305&lt;UP,POINTOPOINT,RUNNING,NOARP,MULTICAST&gt;  mtu 1500',
+    '          inet <span class="t-warn">10.8.0.1</span>  netmask 255.255.255.0  [VPN ACTIVE]',
+  ],
+  netstat: () => [
+    '<span class="t-out">Active Internet connections (servers and established)</span>',
+    '<span class="t-out">Proto  Local Address           Foreign Address         State</span>',
+    'tcp    0.0.0.0:22              0.0.0.0:*               <span class="t-success">LISTEN</span>',
+    'tcp    0.0.0.0:443             0.0.0.0:*               <span class="t-success">LISTEN</span>',
+    'tcp    192.168.1.42:54821      8.8.8.8:443             <span class="t-success">ESTABLISHED</span>',
+    'tcp    192.168.1.42:54822      104.21.0.1:443          <span class="t-success">ESTABLISHED</span>',
+    'udp    0.0.0.0:1194            0.0.0.0:*               <span class="t-warn">VPN</span>',
+    'tcp    10.8.0.1:8080           10.8.0.2:52341          <span class="t-success">ESTABLISHED</span>',
+  ],
+  'uname -a': () => [
+    'DackNet-Ops dacknet-core 5.15.0-hardened-amd64 #1 SMP DackNet-Labs 2024 x86_64 GNU/Linux',
+  ],
+  'arp -a': () => [
+    '<span class="t-out">? (192.168.1.1) at aa:bb:cc:dd:ee:ff [ether] on eth0   [Gateway]</span>',
+    '<span class="t-out">? (192.168.1.10) at 11:22:33:44:55:66 [ether] on eth0</span>',
+    '<span class="t-out">? (192.168.1.20) at 77:88:99:aa:bb:cc [ether] on eth0</span>',
+    '<span class="t-out">? (192.168.1.254) at ff:ee:dd:cc:bb:aa [ether] on eth0</span>',
+  ],
+  'ps aux': () => [
+    '<span class="t-out">USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND</span>',
+    'root         1  0.0  0.1  33648  3200 ?        Ss   00:01   0:01 /sbin/init',
+    'root       142  0.0  0.0  14456  1100 ?        Ss   00:01   0:00 sshd',
+    'root       256  1.2  2.1 284000 43000 ?        Sl   00:01   2:14 nmap-engine',
+    'root       312  0.8  1.8 195000 37000 ?        Sl   00:01   1:42 maltego-daemon',
+    'root       389  0.3  0.5  89000 10000 ?        Ss   00:01   0:35 ai-threat-monitor',
+    'root       420  0.0  0.2  54000  4500 pts/0    Ss   00:02   0:00 bash',
+  ],
+  about: () => [
+    '<span class="t-success">DackNet-Ops Network Security OS v2.4.1</span>',
+    '<span class="t-out">Founded by: Owen Kadzuwa</span>',
+    '<span class="t-out">Company:    DackNet-Ops</span>',
+    '<span class="t-out">Purpose:    Network Intelligence & Cyber Security</span>',
+    '<span class="t-out">Kernel:     dacknet-5.15.0-hardened</span>',
+    '<span class="t-out">Built with: Passion, Code & Security</span>',
+  ],
+  clear: () => '__clear__',
+};
+
+function processCmd(cmd, out) {
+  const parts = cmd.trim().split(' ');
+  const base = parts[0].toLowerCase();
+
+  if (cmds[cmd]) {
+    const r = cmds[cmd]();
+    if (r === '__clear__') { out.innerHTML=''; return; }
+    r.forEach(l => appendTerm(out, l, true));
+    return;
+  }
+  if (cmds[base]) {
+    const r = cmds[base]();
+    if (r==='__clear__'){out.innerHTML='';return;}
+    r.forEach(l=>appendTerm(out,l,true));
+    return;
+  }
+
+  // Dynamic
+  if (base==='ping') {
+    const host = parts[1]||'8.8.8.8';
+    appendTerm(out, `<span class="t-out">PING ${escHtml(host)} 56(84) bytes of data.</span>`, true);
+    [1,2,3,4].forEach((i,idx) => setTimeout(()=>{
+      const ms = (10+Math.random()*50).toFixed(1);
+      appendTerm(out,`64 bytes from ${escHtml(host)}: icmp_seq=${i} ttl=64 time=<span class="t-success">${ms} ms</span>`,true);
+      if(i===4) appendTerm(out,`<span class="t-out">4 packets transmitted, 4 received, 0% packet loss</span>`,true);
+      out.scrollTop=out.scrollHeight;
+    }, idx*400));
+    return;
+  }
+
+  if (base==='nmap') {
+    const host = parts[1]||'192.168.1.1';
+    appendTerm(out,`<span class="t-info">Starting Nmap 7.94 — DackNet-Ops Edition</span>`,true);
+    appendTerm(out,`<span class="t-out">Scanning ${escHtml(host)} ...</span>`,true);
+    const ports = [
+      {p:'22/tcp', s:'open', svc:'ssh', ver:'OpenSSH 8.9'},
+      {p:'80/tcp', s:'open', svc:'http', ver:'nginx 1.22.0'},
+      {p:'443/tcp',s:'open', svc:'https', ver:'nginx 1.22.0'},
+      {p:'3306/tcp',s:'filtered',svc:'mysql',ver:''},
+      {p:'8080/tcp',s:'open',svc:'http-proxy',ver:''},
+    ];
+    setTimeout(()=>{
+      appendTerm(out,`<span class="t-success">PORT       STATE    SERVICE   VERSION</span>`,true);
+      ports.forEach(({p,s,svc,ver})=>{
+        const sc = s==='open'?'t-success':s==='filtered'?'t-warn':'t-err';
+        appendTerm(out,`${p.padEnd(11)} <span class="${sc}">${s.padEnd(9)}</span>${svc.padEnd(10)} ${ver}`,true);
+      });
+      appendTerm(out,`<span class="t-out">Nmap done: 1 IP address (1 host up) scanned in 2.34s</span>`,true);
+      out.scrollTop=out.scrollHeight;
+    }, 1200);
+    return;
+  }
+
+  if (base==='traceroute') {
+    const host = parts[1]||'google.com';
+    appendTerm(out,`<span class="t-info">traceroute to ${escHtml(host)}, 30 hops max, 60 byte packets</span>`,true);
+    const hops = [
+      '192.168.1.1','10.0.0.1','72.14.204.1','108.170.246.97','142.251.49.78'
+    ];
+    hops.forEach((h,i)=>{
+      setTimeout(()=>{
+        const ms = (i*8+5+Math.random()*10).toFixed(2);
+        appendTerm(out,` ${i+1}  ${h.padEnd(22)} ${ms} ms`,true);
+        if(i===hops.length-1) appendTerm(out,`<span class="t-success">Trace complete.</span>`,true);
+        out.scrollTop=out.scrollHeight;
+      }, i*350);
+    });
+    return;
+  }
+
+  if (base==='whois') {
+    const d = parts[1]||'example.com';
+    appendTerm(out,`<span class="t-info">Querying WHOIS for ${escHtml(d)}...</span>`,true);
+    setTimeout(()=>{
+      appendTerm(out,[
+        `Domain: ${escHtml(d).toUpperCase()}`,
+        `Registrar: ICANN Accredited Registrar`,
+        `Created: 2010-04-15`,
+        `Expires: 2026-04-15`,
+        `Status: clientTransferProhibited`,
+        `Name Servers: ns1.${escHtml(d)} ns2.${escHtml(d)}`,
+        `DNSSEC: unsigned`,
+      ].join('\n'),false);
+      out.scrollTop=out.scrollHeight;
+    },800);
+    return;
+  }
+
+  appendTerm(out, `<span class="t-err">bash: ${escHtml(cmd)}: command not found</span>`, true);
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ============================================================
+// NMAP
+// ============================================================
+function buildNmap(body) {
+  body.innerHTML = `
+    <div class="tool-panel">
+      <div class="tool-section-title">TARGET CONFIGURATION</div>
+      <div class="tool-input-row">
+        <input class="tool-input" id="nmapTarget" placeholder="Target IP or range (e.g. 192.168.1.0/24)" style="flex:2"/>
+        <select class="tool-select" id="nmapType">
+          <option value="quick">Quick Scan (-F)</option>
+          <option value="full">Full Scan (-p 1-65535)</option>
+          <option value="stealth">Stealth SYN (-sS)</option>
+          <option value="os">OS Detection (-O)</option>
+          <option value="vuln">Vuln Scan (--script vuln)</option>
+          <option value="udp">UDP Scan (-sU)</option>
+        </select>
+        <button class="tool-btn" onclick="runNmap()">▶ SCAN</button>
+      </div>
+      <div class="tool-input-row">
+        <input class="tool-input" id="nmapPorts" placeholder="Port range (e.g. 22,80,443 or 1-1000)" style="flex:1"/>
+        <input class="tool-input" id="nmapSpeed" placeholder="Speed T1-T5" style="width:120px;flex:none"/>
+        <button class="tool-btn secondary" onclick="clearNmapOut()">CLEAR</button>
+      </div>
+      <div class="tool-section-title">SCAN RESULTS</div>
+      <div class="tool-output" id="nmapOut">Ready. Enter target and click SCAN.</div>
+    </div>
+    <div class="win-status">
+      <div class="ws-item"><div class="ws-dot green"></div> NMAP 7.94 — DackNet Edition</div>
+      <div class="ws-item" id="nmapStatus">IDLE</div>
+    </div>
+  `;
+}
+
+function runNmap() {
+  const target = document.getElementById('nmapTarget').value.trim() || '192.168.1.1';
+  const type = document.getElementById('nmapType').value;
+  const out = document.getElementById('nmapOut');
+  const status = document.getElementById('nmapStatus');
+  const flags = {quick:'-F',full:'-p 1-65535',stealth:'-sS',os:'-O',vuln:'--script vuln',udp:'-sU'};
+  status.textContent = 'SCANNING...';
+  out.innerHTML = `<span class="out-cyan">Starting Nmap 7.94 ( https://nmap.org ) — DackNet-Ops Edition\n</span>`;
+  out.innerHTML += `<span class="out-dim">Nmap scan report for ${escHtml(target)}\n</span>`;
+  out.innerHTML += `<span class="out-dim">Command: nmap ${flags[type]} ${escHtml(target)}\n\n</span>`;
+  out.innerHTML += `<span class="out-orange">Scanning... please wait\n</span>`;
+
+  const allPorts = [
+    {p:'21/tcp',  s:'closed', svc:'ftp',      ver:''},
+    {p:'22/tcp',  s:'open',   svc:'ssh',       ver:'OpenSSH 8.9p1'},
+    {p:'23/tcp',  s:'closed', svc:'telnet',    ver:''},
+    {p:'25/tcp',  s:'filtered',svc:'smtp',     ver:''},
+    {p:'53/tcp',  s:'open',   svc:'domain',    ver:'BIND 9.18.1'},
+    {p:'80/tcp',  s:'open',   svc:'http',      ver:'Apache httpd 2.4.54'},
+    {p:'110/tcp', s:'closed', svc:'pop3',      ver:''},
+    {p:'143/tcp', s:'closed', svc:'imap',      ver:''},
+    {p:'443/tcp', s:'open',   svc:'ssl/https', ver:'nginx 1.22.0'},
+    {p:'445/tcp', s:'filtered',svc:'smb',      ver:''},
+    {p:'3306/tcp',s:'filtered',svc:'mysql',    ver:''},
+    {p:'3389/tcp',s:'closed', svc:'rdp',       ver:''},
+    {p:'8080/tcp',s:'open',   svc:'http-alt',  ver:'Jetty 9.4'},
+    {p:'8443/tcp',s:'open',   svc:'https-alt', ver:''},
+    {p:'9200/tcp',s:'open',   svc:'elasticsearch',ver:'7.17.0'},
+  ];
+
+  setTimeout(() => {
+    out.innerHTML += `\n<span class="out-green">PORT         STATE     SERVICE        VERSION\n</span>`;
+    const show = type==='quick'?allPorts.slice(0,6):allPorts;
+    show.forEach(({p,s,svc,ver}) => {
+      const c = s==='open'?'out-green':s==='filtered'?'out-orange':'out-dim';
+      out.innerHTML += `<span class="${c}">${p.padEnd(13)}${s.padEnd(10)}${svc.padEnd(15)}${ver}\n</span>`;
+    });
+    const open = show.filter(x=>x.s==='open').length;
+    out.innerHTML += `\n<span class="out-dim">Host is up (0.0012s latency).\n${show.length} ports scanned, ${open} open\n</span>`;
+    if (type==='os') {
+      out.innerHTML += `\n<span class="out-cyan">OS Detection:\n  Running: Linux 5.x\n  OS details: Linux 5.15 (Ubuntu 22.04)\n  Network Distance: 1 hop\n</span>`;
+    }
+    if (type==='vuln') {
+      out.innerHTML += `\n<span class="out-orange">VULNERABILITY SCAN:\n  CVE-2021-41773 (Apache Path Traversal) — POSSIBLE\n  CVE-2022-0778 (OpenSSL infinite loop) — NOT VULNERABLE\n  CVE-2021-44228 (Log4Shell) — NOT DETECTED\n</span>`;
+    }
+    out.innerHTML += `\n<span class="out-green">Nmap done: 1 IP scanned in 3.22 seconds\n</span>`;
+    out.scrollTop = out.scrollHeight;
+    status.textContent = 'COMPLETE';
+    notify('NMap Scan', `Scan complete: ${open} open ports on ${target}`);
+  }, 2500);
+}
+function clearNmapOut() { document.getElementById('nmapOut').innerHTML='Ready.'; }
+
+// ============================================================
+// theHarvester
+// ============================================================
+function buildHarvester(body) {
+  body.innerHTML = `
+    <div class="tool-panel">
+      <div class="tool-section-title">OSINT — theHarvester v4.6</div>
+      <div class="tool-input-row">
+        <input class="tool-input" id="harvDomain" placeholder="Target domain (e.g. example.com)" style="flex:2"/>
+        <select class="tool-select" id="harvSource">
+          <option>google</option><option>bing</option><option>linkedin</option>
+          <option>twitter</option><option>shodan</option><option>dnsdumpster</option>
+          <option>crtsh</option><option>all</option>
+        </select>
+        <button class="tool-btn" onclick="runHarvester()">▶ HARVEST</button>
+      </div>
+      <div class="tool-input-row">
+        <input class="tool-input" id="harvLimit" placeholder="Limit (default 200)" style="width:180px;flex:none"/>
+        <label style="font-family:var(--font-mono);font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="harvDns"/> DNS brute-force
+        </label>
+        <label style="font-family:var(--font-mono);font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="harvShot"/> Screenshots
+        </label>
+        <button class="tool-btn secondary" onclick="clearHarv()">CLEAR</button>
+      </div>
+      <div class="tool-section-title">HARVESTED RESULTS</div>
+      <div class="tool-output" id="harvOut">Ready. Enter domain and click HARVEST.</div>
+    </div>
+    <div class="win-status">
+      <div class="ws-item"><div class="ws-dot green"></div> theHarvester v4.6</div>
+      <div class="ws-item" id="harvStatus">IDLE</div>
+    </div>
+  `;
+}
+function runHarvester() {
+  const domain = document.getElementById('harvDomain').value.trim()||'example.com';
+  const src = document.getElementById('harvSource').value;
+  const out = document.getElementById('harvOut');
+  document.getElementById('harvStatus').textContent='HARVESTING...';
+  out.innerHTML=`<span class="out-cyan">theHarvester v4.6 — DackNet-Ops OSINT Suite\n</span>`;
+  out.innerHTML+=`<span class="out-dim">Target: ${escHtml(domain)} | Source: ${src}\n\n</span>`;
+  const emails = ['admin','info','support','webmaster','security','noc','abuse'].map(u=>`${u}@${escHtml(domain)}`);
+  const subdoms = ['mail','vpn','ftp','dev','staging','api','cdn','ns1','ns2','remote'].map(s=>`${s}.${escHtml(domain)}`);
+  const ips = Array.from({length:6},()=>`${Math.floor(Math.random()*220+10)}.${Math.floor(Math.random()*254)}.${Math.floor(Math.random()*254)}.${Math.floor(Math.random()*254)}`);
+  const employees = ['John Smith','Sarah Miller','David Chen','Emma Wilson','Michael Brown'].map(n=>`${n} — ${escHtml(domain)}`);
+  setTimeout(()=>{
+    out.innerHTML+=`<span class="out-green">[ EMAILS FOUND: ${emails.length} ]\n</span>`;
+    emails.forEach(e=>{ out.innerHTML+=`  <span class="out-cyan">${e}\n</span>`; });
+    out.innerHTML+=`\n<span class="out-green">[ SUBDOMAINS: ${subdoms.length} ]\n</span>`;
+    subdoms.forEach(s=>{ out.innerHTML+=`  <span class="out-dim">${s}\n</span>`; });
+    out.innerHTML+=`\n<span class="out-green">[ IP ADDRESSES: ${ips.length} ]\n</span>`;
+    ips.forEach(ip=>{ out.innerHTML+=`  <span class="out-orange">${ip}\n</span>`; });
+    out.innerHTML+=`\n<span class="out-green">[ LINKEDIN EMPLOYEES: ${employees.length} ]\n</span>`;
+    employees.forEach(e=>{ out.innerHTML+=`  <span class="out-dim">${e}\n</span>`; });
+    out.innerHTML+=`\n<span class="out-green">Harvest complete. Saving to ${escHtml(domain)}_harvest.xml\n</span>`;
+    out.scrollTop=out.scrollHeight;
+    document.getElementById('harvStatus').textContent=`COMPLETE — ${emails.length+subdoms.length+ips.length} results`;
+    notify('theHarvester','OSINT harvest complete for '+domain);
+  },2000);
+}
+function clearHarv(){document.getElementById('harvOut').innerHTML='Ready.';}
+
+// ============================================================
+// MALTEGO
+// ============================================================
+function buildMaltego(body) {
+  body.innerHTML = `
+    <div class="tool-panel">
+      <div class="tool-section-title">MALTEGO — Link Analysis & Graph Intelligence</div>
+      <div class="tool-input-row">
+        <input class="tool-input" id="maltegoEntity" placeholder="Entity (domain, IP, email, person...)" style="flex:2"/>
+        <select class="tool-select" id="maltegoType">
+          <option>Domain</option><option>IP Address</option><option>Email</option>
+          <option>Person</option><option>Organization</option><option>Phone</option>
+        </select>
+        <button class="tool-btn" onclick="runMaltego()">▶ TRANSFORM</button>
+      </div>
+      <div class="tool-section-title">TRANSFORM OUTPUT & GRAPH DATA</div>
+      <div id="maltegoGraph" style="flex:1;border:1px solid var(--border);background:rgba(0,5,2,0.6);position:relative;overflow:hidden;min-height:200px;">
+        <canvas id="mgCanvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+        <div id="maltegoInfo" style="position:absolute;bottom:8px;left:12px;font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">Graph canvas — run a transform to populate</div>
+      </div>
+      <div class="tool-output" id="maltegoOut" style="max-height:120px;margin-top:8px;">Ready.</div>
+    </div>
+    <div class="win-status">
+      <div class="ws-item"><div class="ws-dot green"></div> Maltego CE v4.5</div>
+      <div class="ws-item" id="maltegoStatus">IDLE</div>
+    </div>
+  `;
+}
+
+function runMaltego() {
+  const entity = document.getElementById('maltegoEntity').value.trim()||'example.com';
+  const type = document.getElementById('maltegoType').value;
+  const out = document.getElementById('maltegoOut');
+  const statusEl = document.getElementById('maltegoStatus');
+  statusEl.textContent='RUNNING TRANSFORMS...';
+  out.innerHTML=`<span class="out-cyan">Running Maltego transforms on [${type}] ${escHtml(entity)}...\n</span>`;
+
+  setTimeout(()=>{
+    const nodes = [entity,'ns1.'+entity,'ns2.'+entity,'mail.'+entity,'203.0.113.42','198.51.100.5','admin@'+entity,'Hosting Co. Ltd'];
+    out.innerHTML+=nodes.map(n=>`  <span class="out-green">✓</span> <span class="out-dim">${escHtml(n)}\n</span>`).join('');
+    out.innerHTML+=`\n<span class="out-orange">Links: ${nodes.length*(nodes.length-1)/2} relationships mapped\n</span>`;
+    drawMaltegoGraph(nodes, entity);
+    statusEl.textContent=`${nodes.length} entities found`;
+    out.scrollTop=out.scrollHeight;
+    notify('Maltego','Transform complete: '+nodes.length+' entities');
+  },1800);
+}
+
+function drawMaltegoGraph(nodes, center) {
+  const canvas = document.getElementById('mgCanvas');
+  if (!canvas) return;
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const cx = canvas.width/2, cy = canvas.height/2, r = Math.min(cx,cy)-40;
+  const positions = [{x:cx,y:cy}];
+  nodes.slice(1).forEach((_,i)=>{
+    const angle = (i/(nodes.length-1))*Math.PI*2;
+    positions.push({x:cx+r*Math.cos(angle),y:cy+r*Math.sin(angle)});
+  });
+  // Draw edges
+  ctx.strokeStyle='rgba(0,255,136,0.2)';
+  ctx.lineWidth=1;
+  positions.slice(1).forEach(p=>{
+    ctx.beginPath(); ctx.moveTo(positions[0].x,positions[0].y); ctx.lineTo(p.x,p.y); ctx.stroke();
+  });
+  // Draw nodes
+  positions.forEach((p,i)=>{
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,i===0?18:11,0,Math.PI*2);
+    ctx.fillStyle=i===0?'rgba(0,255,136,0.3)':'rgba(0,238,255,0.2)';
+    ctx.strokeStyle=i===0?'#00ff88':'#00eeff';
+    ctx.lineWidth=1.5; ctx.fill(); ctx.stroke();
+    ctx.fillStyle=i===0?'#00ff88':'#b0ffcc';
+    ctx.font=`10px Share Tech Mono`;
+    ctx.textAlign='center';
+    const label = nodes[i].length>18?nodes[i].slice(0,15)+'...':nodes[i];
+    ctx.fillText(label,p.x,p.y+(i===0?30:26));
+  });
+  document.getElementById('maltegoInfo').textContent=`${nodes.length} nodes | ${nodes.length-1} relationships | ${center}`;
+}
+
+// ============================================================
+// AI SUITE
+// ============================================================
+function buildAISuite(body) {
+  body.innerHTML = `
+    <div class="tool-panel">
+      <div class="tool-section-title">AI SECURITY SUITE — Powered by DackNet Intelligence</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <div class="info-card" onclick="setAITool('fraud')"><div class="ic-title">🔍 FRAUD DETECTOR</div><div class="ic-sub">AI transaction & activity fraud analysis</div></div>
+        <div class="info-card" onclick="setAITool('email')"><div class="ic-title">📧 EMAIL ANALYZER</div><div class="ic-sub">Phishing, spoofing & malware detection</div></div>
+        <div class="info-card" onclick="setAITool('creds')"><div class="ic-title">🔑 CREDENTIAL CHECK</div><div class="ic-sub">Breach & weak credential detection</div></div>
+        <div class="info-card" onclick="setAITool('threat')"><div class="ic-title">⚠️ THREAT INTEL</div><div class="ic-sub">Real-time IP/domain threat intelligence</div></div>
+      </div>
+      <div id="aiToolArea">
+        <div class="tool-section-title">SELECT A TOOL ABOVE</div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-dim);padding:12px;">Click one of the AI tools above to get started.</div>
+      </div>
+    </div>
+    <div class="win-status">
+      <div class="ws-item"><div class="ws-dot green"></div> AI Engine v3.1 — ACTIVE</div>
+      <div class="ws-item" id="aiStatus">READY</div>
+    </div>
+  `;
+}
+
+const aiTools = {
+  fraud: {
+    title:'AI FRAUD DETECTOR',
+    placeholder:'Enter transaction data, IP, or user activity log...',
+    btn:'ANALYZE FRAUD',
+    fn(input) {
+      const score = Math.floor(Math.random()*100);
+      const risk = score>70?'HIGH':score>40?'MEDIUM':'LOW';
+      const riskColor = risk==='HIGH'?'out-red':risk==='MEDIUM'?'out-orange':'out-green';
+      return `<span class="out-cyan">AI FRAUD ANALYSIS REPORT\n${'─'.repeat(40)}\n</span>` +
+        `Input analyzed: ${escHtml(input.slice(0,60))}...\n` +
+        `\n<span class="${riskColor}">FRAUD RISK SCORE: ${score}/100 — ${risk} RISK\n</span>` +
+        `\nAnomaly Indicators:\n` +
+        `  <span class="out-dim">• Unusual activity pattern: ${score>50?'DETECTED':'Not detected'}\n</span>` +
+        `  <span class="out-dim">• IP reputation: ${['CLEAN','SUSPICIOUS','BLACKLISTED'][Math.floor(Math.random()*3)]}\n</span>` +
+        `  <span class="out-dim">• Velocity check: ${score>60?'FAILED (too many requests)':'PASSED'}\n</span>` +
+        `  <span class="out-dim">• Geo-anomaly: ${Math.random()>0.5?'Login from unusual location':'Normal location'}\n</span>` +
+        `  <span class="out-dim">• Device fingerprint: ${Math.random()>0.5?'New device':'Known device'}\n</span>` +
+        `\n<span class="${riskColor}">RECOMMENDATION: ${risk==='HIGH'?'BLOCK — Initiate manual review':risk==='MEDIUM'?'FLAG — Additional verification required':'ALLOW — Transaction appears legitimate'}\n</span>`;
+    }
+  },
+  email: {
+    title:'EMAIL ANALYZER',
+    placeholder:'Paste email headers or full email content...',
+    btn:'ANALYZE EMAIL',
+    fn(input) {
+      const isPhish = Math.random()>0.5;
+      const spf = Math.random()>0.3?'PASS':'FAIL';
+      const dkim = Math.random()>0.4?'PASS':'FAIL';
+      const dmarc = Math.random()>0.5?'PASS':'FAIL';
+      return `<span class="out-cyan">EMAIL SECURITY ANALYSIS\n${'─'.repeat(40)}\n</span>` +
+        `\n<span class="out-dim">Authentication Results:\n</span>` +
+        `  SPF:   <span class="${spf==='PASS'?'out-green':'out-red'}">${spf}\n</span>` +
+        `  DKIM:  <span class="${dkim==='PASS'?'out-green':'out-red'}">${dkim}\n</span>` +
+        `  DMARC: <span class="${dmarc==='PASS'?'out-green':'out-red'}">${dmarc}\n</span>` +
+        `\n<span class="out-dim">Threat Analysis:\n</span>` +
+        `  Phishing: <span class="${isPhish?'out-red':'out-green'}">${isPhish?'DETECTED':'Not detected'}\n</span>` +
+        `  Malware links: <span class="${Math.random()>0.7?'out-red':'out-green'}">${Math.random()>0.7?'FOUND':'None detected'}\n</span>` +
+        `  Spoofing: <span class="${spf==='FAIL'?'out-orange':'out-green'}">${spf==='FAIL'?'POSSIBLE':'Not detected'}\n</span>` +
+        `  Urgency manipulation: <span class="out-dim">${Math.random()>0.5?'Detected':'Not detected'}\n</span>` +
+        `\n<span class="${isPhish?'out-red':'out-green'}">VERDICT: ${isPhish?'PHISHING SUSPECTED — Do not click links':'LEGITIMATE — Passes security checks'}\n</span>`;
+    }
+  },
+  creds: {
+    title:'CREDENTIAL CHECKER',
+    placeholder:'Enter username, email, or hash to check...',
+    btn:'CHECK CREDENTIALS',
+    fn(input) {
+      const breached = Math.random()>0.5;
+      const count = breached?Math.floor(Math.random()*5000000+1000):0;
+      const strength = ['WEAK','MEDIUM','STRONG','VERY STRONG'][Math.floor(Math.random()*4)];
+      const sc = strength==='STRONG'||strength==='VERY STRONG'?'out-green':strength==='MEDIUM'?'out-orange':'out-red';
+      return `<span class="out-cyan">CREDENTIAL SECURITY ANALYSIS\n${'─'.repeat(40)}\n</span>` +
+        `\nChecking: ${escHtml(input.slice(0,40))}\n` +
+        `\n<span class="${breached?'out-red':'out-green'}">BREACH STATUS: ${breached?`COMPROMISED — Found in ${count.toLocaleString()} breach records`:'CLEAN — Not found in known breaches'}\n</span>` +
+        `\nPassword Strength: <span class="${sc}">${strength}\n</span>` +
+        `\nSecurity Checks:\n` +
+        `  <span class="out-dim">• HaveIBeenPwned DB: ${breached?'MATCH FOUND':'No match'}\n</span>` +
+        `  <span class="out-dim">• RockYou list: ${Math.random()>0.7?'FOUND':'Not found'}\n</span>` +
+        `  <span class="out-dim">• Dark web markets: ${Math.random()>0.6?'LISTED':'Not listed'}\n</span>` +
+        `  <span class="out-dim">• Complexity score: ${Math.floor(Math.random()*100)}/100\n</span>` +
+        `\n<span class="${breached?'out-red':'out-green'}">ACTION: ${breached?'CHANGE IMMEDIATELY — Credential exposed':'Credential appears secure'}\n</span>`;
+    }
+  },
+  threat: {
+    title:'THREAT INTELLIGENCE',
+    placeholder:'Enter IP address or domain to check...',
+    btn:'CHECK THREAT',
+    fn(input) {
+      const rep = ['CLEAN','SUSPICIOUS','MALICIOUS','TOR EXIT NODE','PROXY','BOTNET'][Math.floor(Math.random()*6)];
+      const rc = rep==='CLEAN'?'out-green':rep==='SUSPICIOUS'?'out-orange':'out-red';
+      const country = ['United States','Russia','China','Germany','Netherlands','Brazil'][Math.floor(Math.random()*6)];
+      const asn = 'AS'+Math.floor(Math.random()*65000+1000);
+      return `<span class="out-cyan">THREAT INTELLIGENCE REPORT\n${'─'.repeat(40)}\n</span>` +
+        `\nTarget: ${escHtml(input)}\n` +
+        `Country: ${country}\nASN: ${asn}\n` +
+        `\n<span class="${rc}">REPUTATION: ${rep}\n</span>` +
+        `\nThreat Categories:\n` +
+        `  <span class="out-dim">• Malware host: ${Math.random()>0.7?'YES':'NO'}\n</span>` +
+        `  <span class="out-dim">• Phishing: ${Math.random()>0.6?'YES':'NO'}\n</span>` +
+        `  <span class="out-dim">• Command & Control: ${Math.random()>0.8?'YES':'NO'}\n</span>` +
+        `  <span class="out-dim">• Scanning/probing: ${Math.random()>0.5?'YES':'NO'}\n</span>` +
+        `  <span class="out-dim">• Spam source: ${Math.random()>0.6?'YES':'NO'}\n</span>` +
+        `\nSources: VirusTotal, AbuseIPDB, Shodan, AlienVault OTX\n` +
+        `\n<span class="${rc}">VERDICT: ${rep==='CLEAN'?'Safe to interact':'BLOCK — Do not interact with this entity'}\n</span>`;
+    }
+  }
+};
+
+function setAITool(tool) {
+  const t = aiTools[tool];
+  const area = document.getElementById('aiToolArea');
+  area.innerHTML = `
+    <div class="tool-section-title">${t.title}</div>
+    <div class="tool-input-row">
+      <textarea class="tool-input" id="aiInput" rows="3" placeholder="${t.placeholder}" style="resize:vertical;line-height:1.5;"></textarea>
+    </div>
+    <div class="tool-input-row">
+      <button class="tool-btn" onclick="runAITool('${tool}')">▶ ${t.btn}</button>
+      <button class="tool-btn secondary" onclick="clearAI()">CLEAR</button>
+    </div>
+    <div class="tool-output" id="aiOut" style="max-height:200px;">Ready.</div>
+  `;
+}
+function runAITool(tool) {
+  const input = document.getElementById('aiInput').value.trim()||'sample input';
+  const out = document.getElementById('aiOut');
+  const status = document.getElementById('aiStatus');
+  out.innerHTML='<span class="spinner"></span> AI analysis in progress...';
+  status.textContent='ANALYZING...';
+  setTimeout(()=>{
+    out.innerHTML = aiTools[tool].fn(input);
+    out.scrollTop=out.scrollHeight;
+    status.textContent='COMPLETE';
+    notify('AI Suite',aiTools[tool].title+' complete');
+  },1800);
+}
+function clearAI(){const o=document.getElementById('aiOut');if(o)o.innerHTML='Ready.';}
+
+// ============================================================
+// NETMON
+// ============================================================
+function buildNetMon(body) {
+  body.innerHTML = `
+    <div class="tool-panel">
+      <div class="tool-section-title">LIVE NETWORK MONITOR</div>
+      <div class="cards-grid" style="margin-bottom:8px;">
+        <div class="info-card"><div class="ic-title">ACTIVE CONNECTIONS</div><div class="ic-val" id="nmActive">12</div><div class="ic-sub">established</div></div>
+        <div class="info-card"><div class="ic-title">PACKETS/SEC</div><div class="ic-val" id="nmPkts">4,821</div><div class="ic-sub">rx/tx combined</div></div>
+        <div class="info-card"><div class="ic-title">BANDWIDTH UP</div><div class="ic-val" id="nmUp">2.4</div><div class="ic-sub">MB/s</div></div>
+        <div class="info-card"><div class="ic-title">BANDWIDTH DOWN</div><div class="ic-val" id="nmDown">18.7</div><div class="ic-sub">MB/s</div></div>
+      </div>
+      <div class="tool-section-title">LIVE CONNECTION TABLE</div>
+      <div style="overflow-y:auto;max-height:180px;border:1px solid var(--border);">
+        <table class="os-table" id="nmTable">
+          <thead><tr><th>PID</th><th>PROTO</th><th>LOCAL</th><th>REMOTE</th><th>STATE</th><th>PROCESS</th></tr></thead>
+          <tbody id="nmTbody"></tbody>
+        </table>
+      </div>
+      <div class="tool-section-title">TRAFFIC GRAPH</div>
+      <canvas id="trafficCanvas" style="width:100%;height:80px;border:1px solid var(--border);background:rgba(0,5,2,0.5);"></canvas>
+    </div>
+    <div class="win-status">
+      <div class="ws-item"><div class="ws-dot green"></div> LIVE</div>
+      <div class="ws-item" id="nmStatus">Monitoring...</div>
+    </div>
+  `;
+  startNetMon();
+}
+
+const nmConns = [
+  {pid:1234,proto:'TCP',local:'192.168.1.42:54821',remote:'8.8.8.8:443',state:'ESTABLISHED',proc:'chrome'},
+  {pid:1289,proto:'TCP',local:'192.168.1.42:54822',remote:'104.21.0.1:443',state:'ESTABLISHED',proc:'nmap'},
+  {pid:389, proto:'UDP',local:'0.0.0.0:1194',      remote:'0.0.0.0:*',    state:'LISTEN',     proc:'openvpn'},
+  {pid:256, proto:'TCP',local:'0.0.0.0:22',         remote:'0.0.0.0:*',    state:'LISTEN',     proc:'sshd'},
+  {pid:420, proto:'TCP',local:'192.168.1.42:55100', remote:'172.217.0.1:443',state:'ESTABLISHED',proc:'curl'},
+];
+const trafficHist = [];
+let nmInterval;
+function startNetMon() {
+  renderNmTable();
+  animateTraffic();
+  nmInterval = setInterval(()=>{
+    document.getElementById('nmActive').textContent = 10+Math.floor(Math.random()*8);
+    document.getElementById('nmPkts').textContent = (4000+Math.floor(Math.random()*2000)).toLocaleString();
+    document.getElementById('nmUp').textContent = (1+Math.random()*5).toFixed(1);
+    document.getElementById('nmDown').textContent = (10+Math.random()*20).toFixed(1);
+  },2000);
+}
+function renderNmTable() {
+  const tbody = document.getElementById('nmTbody');
+  if(!tbody)return;
+  tbody.innerHTML = nmConns.map(c=>`<tr>
+    <td>${c.pid}</td><td>${c.proto}</td><td>${c.local}</td><td>${c.remote}</td>
+    <td style="color:${c.state==='ESTABLISHED'?'var(--green)':c.state==='LISTEN'?'var(--cyan)':'var(--text-dim)'}">${c.state}</td>
+    <td>${c.proc}</td>
+  </tr>`).join('');
+}
+const trafficCanvas_data = {up:[],dn:[]};
+function animateTraffic() {
+  const canvas = document.getElementById('trafficCanvas');
+  if(!canvas) return;
+  canvas.width = canvas.offsetWidth;
+  canvas.height = 80;
+  const ctx = canvas.getContext('2d');
+  const maxPts = 80;
+  function frame() {
+    if(!document.getElementById('trafficCanvas')) return;
+    trafficCanvas_data.up.push(Math.random()*60+10);
+    trafficCanvas_data.dn.push(Math.random()*120+20);
+    if(trafficCanvas_data.up.length>maxPts) trafficCanvas_data.up.shift();
+    if(trafficCanvas_data.dn.length>maxPts) trafficCanvas_data.dn.shift();
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const draw = (data,color)=>{
+      ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=1.5;
+      data.forEach((v,i)=>{
+        const x=i*(canvas.width/maxPts), y=canvas.height-v*(canvas.height/160);
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+    };
+    draw(trafficCanvas_data.up,'rgba(0,255,136,0.7)');
+    draw(trafficCanvas_data.dn,'rgba(0,238,255,0.5)');
+    ctx.font='9px Share Tech Mono';
+    ctx.fillStyle='rgba(0,255,136,0.5)'; ctx.fillText('▲ UP',4,10);
+    ctx.fillStyle='rgba(0,238,255,0.5)'; ctx.fillText('▼ DN',4,22);
+    requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+// ============================================================
+// WHOIS
+// ============================================================
+function buildWhois(body) {
+  body.innerHTML = `
+    <div class="tool-panel">
+      <div class="tool-section-title">WHOIS / DNS LOOKUP</div>
+      <div class="tool-input-row">
+        <input class="tool-input" id="whoisTarget" placeholder="Domain or IP address..." style="flex:2"/>
+        <select class="tool-select" id="whoisType">
+          <option>WHOIS</option><option>DNS A</option><option>DNS MX</option>
+          <option>DNS NS</option><option>DNS TXT</option><option>Reverse DNS</option>
+        </select>
+        <button class="tool-btn" onclick="runWhois()">▶ LOOKUP</button>
+      </div>
+      <div class="tool-output" id="whoisOut" style="max-height:none;flex:1;">Ready.</div>
+    </div>
+    <div class="win-status">
+      <div class="ws-item"><div class="ws-dot green"></div> DNS/WHOIS Resolver</div>
+    </div>
+  `;
+}
+function runWhois() {
+  const target = document.getElementById('whoisTarget').value.trim()||'example.com';
+  const type = document.getElementById('whoisType').value;
+  const out = document.getElementById('whoisOut');
+  out.innerHTML=`<span class="out-cyan">Querying ${type} for ${escHtml(target)}...\n\n</span>`;
+  const results = {
+    'WHOIS': `Domain: ${escHtml(target).toUpperCase()}\nRegistrar: GoDaddy.com LLC\nRegistrar IANA ID: 146\nCreated: 2008-03-19T23:54:37Z\nUpdated: 2023-11-10T10:24:11Z\nExpires: 2025-03-19T23:54:37Z\nStatus: clientDeleteProhibited\n       clientTransferProhibited\n       clientUpdateProhibited\nName Server: NS1.${escHtml(target).toUpperCase()}\n             NS2.${escHtml(target).toUpperCase()}\nDNSSEC: unsigned\nRegistrant: REDACTED FOR PRIVACY`,
+    'DNS A': `${escHtml(target)}.\t300\tIN\tA\t93.184.216.34\n${escHtml(target)}.\t300\tIN\tA\t93.184.216.35`,
+    'DNS MX': `${escHtml(target)}.\t3600\tIN\tMX\t10 mail.${escHtml(target)}.\n${escHtml(target)}.\t3600\tIN\tMX\t20 mail2.${escHtml(target)}.`,
+    'DNS NS': `${escHtml(target)}.\t86400\tIN\tNS\tns1.${escHtml(target)}.\n${escHtml(target)}.\t86400\tIN\tNS\tns2.${escHtml(target)}.`,
+    'DNS TXT': `${escHtml(target)}.\t3600\tIN\tTXT\t"v=spf1 include:_spf.${escHtml(target)} ~all"\n${escHtml(target)}.\t3600\tIN\tTXT\t"google-site-verification=abc123xyz"`,
+    'Reverse DNS': `PTR record for target\n  → hostname.${escHtml(target)}`,
+  };
+  setTimeout(()=>{
+    out.innerHTML+=`<span class="out-green">${results[type]||'No result'}\n</span>`;
+    out.scrollTop=out.scrollHeight;
+  },700);
+}
+
+// ============================================================
+// ABOUT
+// ============================================================
+function buildAbout(body) {
+  body.innerHTML = `
+    <div class="about-panel">
+      <div class="about-logo">DackNet-Ops</div>
+      <div class="about-ver">Network Intelligence & Cyber Security OS — v2.4.1</div>
+      <div style="border:1px solid var(--border);padding:16px;margin-bottom:16px;">
+        <div class="about-row"><span class="about-key">Operating System</span><span class="about-val">DackNet-Ops v2.4.1</span></div>
+        <div class="about-row"><span class="about-key">Kernel</span><span class="about-val">dacknet-5.15.0-hardened-amd64</span></div>
+        <div class="about-row"><span class="about-key">Architecture</span><span class="about-val">x86_64 / amd64</span></div>
+        <div class="about-row"><span class="about-key">Founded by</span><span class="about-val" style="color:var(--green);">Owen Kadzuwa</span></div>
+        <div class="about-row"><span class="about-key">Company</span><span class="about-val">DackNet-Ops</span></div>
+        <div class="about-row"><span class="about-key">Purpose</span><span class="about-val">Network Security & Intelligence</span></div>
+        <div class="about-row"><span class="about-key">Built-in Tools</span><span class="about-val">NMap, theHarvester, Maltego, WHOIS</span></div>
+        <div class="about-row"><span class="about-key">AI Modules</span><span class="about-val">Fraud, Email, Credentials, Threat Intel</span></div>
+        <div class="about-row"><span class="about-key">License</span><span class="about-val">DackNet-Ops Proprietary</span></div>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);line-height:2;">
+        <div>▶ Integrated AI-powered security analysis</div>
+        <div>▶ Real-time network monitoring & IDS/IPS</div>
+        <div>▶ OSINT reconnaissance suite</div>
+        <div>▶ Link analysis & graph intelligence</div>
+        <div>▶ Hardened network security kernel</div>
+      </div>
+      <div style="margin-top:16px;font-family:var(--font-mono);font-size:10px;color:rgba(0,255,136,0.4);text-align:center;">
+        © 2024 DackNet-Ops — Owen Kadzuwa. All rights reserved.
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
